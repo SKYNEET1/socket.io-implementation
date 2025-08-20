@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>iChat</title>
+</head>
+
+<body>
+    <div>
+        <div>
+            <h1 id="h"></h1>
+            <button onclick="connect()">Create connection</button>
+            <button onclick="disconect()">Disconect</button>
+            <button onclick="customConnect()">customConnect</button>
+            <button onclick="disconectcsm()">disconectCustom</button>
+            <button onclick="roomConnect()">roomConect</button>
+            <button onclick="disconectRoom()">disconectRoom</button>
+        </div>
+
+        <input type="text" id="msg" placeholder="write something">
+        <button id="send" type="submit">Send</button>
+        <ul id="chatArea">
+
+        </ul>
+        <p id="p"></p>
+        <p id="room"></p>
+    </div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const h = document.getElementById('h')
+        let socket;
+        const connect = () => {
+            if (socket && socket.connected) {
+                console.log('Already connected');
+                return
+            }
+
+            socket = io(); // Creates a connection between client and server using socket.io
+
+            socket.on('broadcast', (count) => {
+                h.textContent = `${count.message}User conected`
+            })
+
+            const msg = document.getElementById('msg');
+            const send = document.getElementById('send');
+            const chatArea = document.getElementById('chatArea');
+            socket.on('shareMsg', (msg) => {
+                const li = document.createElement('li');
+                li.innerText = msg;
+                chatArea.appendChild(li)
+            })
+            send.addEventListener('click', (e) => {
+                e.preventDefault();
+                const message = msg.value;
+                console.log(message)
+                socket.emit('myMessage', message);
+                msg.value = ''
+            })
+        }
+        const disconect = () => {
+            if (socket) {
+                socket.disconnect() //disconects only that socket, for io.disconnect it will disconects all socket from the server
+            }
+        }
+
+        let customSocket;
+
+        const customConnect = () => {
+            const p = document.getElementById('p')
+            customSocket = io('/cns');
+            customSocket.on('customEvent', (msg) => {
+                p.textContent = msg
+            })
+        }
+        const disconectcsm = () => {
+            if (customSocket) {
+                customSocket.disconnect()
+            }
+        }
+
+        let roomSocket;
+        const roomConnect = () => {
+            const roomP = document.getElementById('room');
+            roomSocket = io('/room');
+            roomSocket.on('conectionRoom',(msg)=>{
+                roomP.textContent = msg
+            })
+        }
+        const disconectRoom = () => {
+            if(roomSocket){
+                roomSocket.disconnect()
+            }
+        }
+    </script>
+</body>
+
+</html>
+
